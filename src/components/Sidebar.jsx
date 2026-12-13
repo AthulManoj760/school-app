@@ -49,7 +49,7 @@ export default function Sidebar({ isOpen, onClose }) {
       `}>
                 {/* Logo */}
                 <div className="flex items-center gap-3 p-6 border-b border-white/40">
-                    <img src="/logo.png" alt="Omnia Logo" className="w-10 h-10 rounded-xl object-cover shadow-sm" />
+                    <img src="/logo.png" alt="Omnia Logo" className="w-10 h-10 object-contain drop-shadow-sm" />
                     <div>
                         <h1 className="font-bold text-zinc-800 text-sm tracking-tight">Omnia</h1>
                         <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">Workspace</p>

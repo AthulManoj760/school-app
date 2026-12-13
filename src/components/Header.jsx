@@ -17,7 +17,7 @@ export default function Header({ onMenuClick }) {
 
                 {/* Mobile Logo */}
                 <div className="flex items-center gap-2 lg:hidden">
-                    <img src="/logo.png" alt="Omnia" className="w-8 h-8 rounded-lg object-cover shadow-sm" />
+                    <img src="/logo.png" alt="Omnia" className="w-8 h-8 object-contain drop-shadow-sm" />
                     <h1 className="font-bold text-zinc-800 text-lg tracking-tight">Omnia</h1>
                 </div>
             </div>

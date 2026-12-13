@@ -4,7 +4,8 @@ import Layout from '../../components/Layout'
 import { supabase, createIsolatedAuthClient } from '../../supabase'
 import toast from 'react-hot-toast'
 import {
-    UserPlus, Search, GraduationCap, Edit, Trash2, Building2, Phone, X
+    UserPlus, Search, GraduationCap, Edit, Trash2, Building2, Phone, X,
+    Eye, EyeOff, Copy, Check, KeyRound, Sparkles
 } from 'lucide-react'
 
 export default function Students() {
@@ -219,6 +220,10 @@ export default function Students() {
 
 function StudentModal({ classes, editingStudent, onClose, onSuccess }) {
     const [loading, setLoading] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
+    const [createdCredentials, setCreatedCredentials] = useState(null)
+    const [copiedField, setCopiedField] = useState(null)
+
     const [form, setForm] = useState({
         full_name: editingStudent?.profiles?.full_name || '',
         phone: editingStudent?.profiles?.phone || '',
@@ -237,6 +242,21 @@ function StudentModal({ classes, editingStudent, onClose, onSuccess }) {
 
     const handleChange = e => {
         setForm({ ...form, [e.target.name]: e.target.value })
+    }
+
+    const handleCopy = (text, field) => {
+        navigator.clipboard.writeText(text)
+        setCopiedField(field)
+        toast.success(`${field} copied to clipboard!`)
+        setTimeout(() => setCopiedField(null), 2000)
+    }
+
+    const generatePassword = () => {
+        const rand = Math.floor(100000 + Math.random() * 900000)
+        const gen = `Std@${rand}`
+        setForm(prev => ({ ...prev, password: gen }))
+        setShowPassword(true)
+        toast.success('Generated password!')
     }
 
     const handleSubmit = async () => {
@@ -273,13 +293,17 @@ function StudentModal({ classes, editingStudent, onClose, onSuccess }) {
                 if (studentError) throw studentError
 
                 toast.success('Student updated successfully!')
+                onSuccess()
             } else {
-                if (!form.email || !form.password) {
+                const trimmedEmail = form.email.trim()
+                const trimmedPassword = form.password.trim()
+
+                if (!trimmedEmail || !trimmedPassword) {
                     toast.error('Email and password are required for new students')
                     setLoading(false)
                     return
                 }
-                if (form.password.length < 6) {
+                if (trimmedPassword.length < 6) {
                     toast.error('Password must be at least 6 characters')
                     setLoading(false)
                     return
@@ -288,8 +312,8 @@ function StudentModal({ classes, editingStudent, onClose, onSuccess }) {
                 // 1. Create auth user in Supabase Auth via isolated client
                 const authClient = createIsolatedAuthClient()
                 const { data: authData, error: authError } = await authClient.auth.signUp({
-                    email: form.email.trim(),
-                    password: form.password,
+                    email: trimmedEmail,
+                    password: trimmedPassword,
                     options: {
                         data: {
                             full_name: form.full_name,
@@ -333,13 +357,26 @@ function StudentModal({ classes, editingStudent, onClose, onSuccess }) {
                 })
                 if (studentError) throw studentError
 
-                toast.success('Student registered! They can now log in.')
+                // Display success credential card so admin can copy credentials
+                setCreatedCredentials({
+                    full_name: form.full_name,
+                    email: trimmedEmail,
+                    password: trimmedPassword,
+                    roll_number: form.roll_number || 'N/A'
+                })
+                toast.success('Student registered successfully!')
+                return
             }
-            onSuccess()
         } catch (err) {
-            toast.error(err.message || 'Something went wrong')
+            console.error('Registration error:', err)
+            if (err.message?.includes('already registered')) {
+                toast.error(`"${form.email.trim()}" is already registered. Please choose a different email.`, { duration: 6000 })
+            } else {
+                toast.error(err.message || 'Something went wrong')
+            }
+        } finally {
+            setLoading(false)
         }
-        setLoading(false)
     }
 
     return (
@@ -401,17 +438,51 @@ function StudentModal({ classes, editingStudent, onClose, onSuccess }) {
 
                             {!editingStudent && (
                                 <section>
-                                    <h3 className="text-sm font-bold text-violet-600 uppercase tracking-wider mb-4 flex items-center gap-2">
-                                        <span className="w-8 h-px bg-violet-200"></span> Account Credentials
-                                    </h3>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-sm font-bold text-violet-600 uppercase tracking-wider flex items-center gap-2">
+                                            <span className="w-8 h-px bg-violet-200"></span> Account Credentials
+                                        </h3>
+                                        <button
+                                            type="button"
+                                            onClick={generatePassword}
+                                            className="text-xs text-violet-600 hover:text-violet-700 font-semibold flex items-center gap-1 bg-violet-50 hover:bg-violet-100 px-2.5 py-1 rounded-lg transition"
+                                        >
+                                            <Sparkles className="w-3.5 h-3.5" /> Auto-generate Password
+                                        </button>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label className="block text-sm font-medium text-zinc-700 mb-1.5">Email *</label>
-                                            <input name="email" type="email" value={form.email} onChange={handleChange} className="input-glass" placeholder="student@school.com" />
+                                            <label className="block text-sm font-medium text-zinc-700 mb-1.5">Login Email *</label>
+                                            <input
+                                                name="email"
+                                                type="email"
+                                                value={form.email}
+                                                onChange={handleChange}
+                                                className="input-glass"
+                                                placeholder="e.g. adhi@school.com"
+                                                required
+                                            />
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-zinc-700 mb-1.5">Password *</label>
-                                            <input name="password" type="password" value={form.password} onChange={handleChange} className="input-glass" placeholder="Min 6 characters" />
+                                            <div className="relative">
+                                                <input
+                                                    name="password"
+                                                    type={showPassword ? 'text' : 'password'}
+                                                    value={form.password}
+                                                    onChange={handleChange}
+                                                    className="input-glass pr-10"
+                                                    placeholder="Min 6 characters"
+                                                    required
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowPassword(!showPassword)}
+                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition"
+                                                >
+                                                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 </section>
@@ -477,6 +548,64 @@ function StudentModal({ classes, editingStudent, onClose, onSuccess }) {
                     </button>
                 </div>
             </div>
+
+            {/* Credential Success Dialog */}
+            {createdCredentials && (
+                <div className="fixed inset-0 bg-zinc-950/70 backdrop-blur-md z-[60] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-zinc-100 text-center animate-in fade-in zoom-in-95 duration-200">
+                        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                            <KeyRound className="w-8 h-8" />
+                        </div>
+                        <h3 className="text-xl font-bold text-zinc-900 mb-1">Student Account Ready!</h3>
+                        <p className="text-zinc-500 text-sm mb-6">
+                            Credentials for <strong className="text-zinc-800">{createdCredentials.full_name}</strong> have been created in Supabase Auth.
+                        </p>
+
+                        <div className="bg-zinc-50 p-4 rounded-2xl border border-zinc-200/80 text-left space-y-3 mb-6">
+                            <div>
+                                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block mb-1">Login Email</span>
+                                <div className="flex items-center justify-between bg-white px-3 py-2.5 rounded-xl border border-zinc-200">
+                                    <span className="font-mono text-sm text-zinc-800 font-semibold select-all truncate mr-2">{createdCredentials.email}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCopy(createdCredentials.email, 'Email')}
+                                        className="text-violet-600 hover:text-violet-700 text-xs font-semibold flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg hover:bg-violet-50 transition"
+                                    >
+                                        {copiedField === 'Email' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                                        {copiedField === 'Email' ? 'Copied' : 'Copy'}
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block mb-1">Password</span>
+                                <div className="flex items-center justify-between bg-white px-3 py-2.5 rounded-xl border border-zinc-200">
+                                    <span className="font-mono text-sm text-zinc-800 font-semibold select-all truncate mr-2">{createdCredentials.password}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCopy(createdCredentials.password, 'Password')}
+                                        className="text-violet-600 hover:text-violet-700 text-xs font-semibold flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg hover:bg-violet-50 transition"
+                                    >
+                                        {copiedField === 'Password' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                                        {copiedField === 'Password' ? 'Copied' : 'Copy'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setCreatedCredentials(null)
+                                onClose()
+                                onSuccess()
+                            }}
+                            className="w-full btn-primary py-3 font-semibold"
+                        >
+                            Done & View Students
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

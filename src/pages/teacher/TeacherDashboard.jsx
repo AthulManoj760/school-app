@@ -228,7 +228,7 @@ export default function TeacherDashboard() {
             {/* ── Header ── */}
             <header className="bg-white/70 backdrop-blur-xl border-b border-white shadow-sm shadow-violet-900/5 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
                 <div className="flex items-center gap-3">
-                    <img src="/logo.png" alt="Omnia" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
+                    <img src="/logo.png" alt="Omnia" className="w-9 h-9 object-contain drop-shadow-sm" />
                     <div>
                         <h1 className="font-bold text-zinc-800 text-sm tracking-tight">Omnia</h1>
                         <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">Teacher Portal</p>
